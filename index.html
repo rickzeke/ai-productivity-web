@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Vault - AI提示词管理器</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a24;
+            --bg-card: #16161f;
+            --bg-hover: #1e1e2a;
+            --accent-primary: #6366f1;
+            --accent-secondary: #8b5cf6;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 40px rgba(99, 102, 241, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Background Pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.15), transparent),
+                radial-gradient(ellipse 60% 40% at 100% 0%, rgba(139, 92, 246, 0.1), transparent);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 3rem 0 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--accent-gradient);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: var(--shadow-glow);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Search Bar */
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto 2rem;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 1rem 1.5rem 1rem 3.5rem;
+            font-size: 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1), var(--shadow-glow);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1.25rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+
+        /* Categories */
+        .categories {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            justify-content: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .category-btn {
+            padding: 0.625rem 1.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 100px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            font-family: inherit;
+        }
+
+        .category-btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+        }
+
+        .category-btn.active {
+            background: var(--accent-gradient);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Prompt Grid */
+        .prompt-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .prompt-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .prompt-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent-gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .prompt-card:hover {
+            border-color: var(--border-hover);
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .prompt-card:hover::before {
+            opacity: 1;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .card-category {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            border-radius: 100px;
+        }
+
+        .card-copy {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1rem;
+        }
+
+        .card-copy:hover {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: white;
+        }
+
+        .card-copy.copied {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .card-description {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .card-preview {
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            max-height: 80px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card-preview::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: linear-gradient(transparent, var(--bg-tertiary));
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-card);
+            border: 1px solid var(--border-hover);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            box-shadow: var(--shadow-lg);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast-icon {
+            color: var(--success);
+        }
+
+        /* Stats Footer */
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .prompt-card {
+            animation: fadeInUp 0.5s ease forwards;
+        }
+
+        .prompt-card:nth-child(1) { animation-delay: 0.05s; }
+        .prompt-card:nth-child(2) { animation-delay: 0.1s; }
+        .prompt-card:nth-child(3) { animation-delay: 0.15s; }
+        .prompt-card:nth-child(4) { animation-delay: 0.2s; }
+        .prompt-card:nth-child(5) { animation-delay: 0.25s; }
+        .prompt-card:nth-child(6) { animation-delay: 0.3s; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            .prompt-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .categories {
+                gap: 0.5rem;
+            }
+
+            .category-btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">🧠</div>
+                <h1>Prompt Vault</h1>
+            </div>
+            <p class="subtitle">AI提示词管理器 | 让AI更懂你</p>
+        </header>
+
+        <div class="search-container">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" id="searchInput" placeholder="搜索提示词...">
+        </div>
+
+        <div class="categories" id="categories">
+            <button class="category-btn active" data-category="all">全部</button>
+            <button class="category-btn" data-category="writing">✍️ 写作</button>
+            <button class="category-btn" data-category="code">💻 代码</button>
+            <button class="category-btn" data-category="translate">🌐 翻译</button>
+            <button class="category-btn" data-category="brainstorm">💡 头脑风暴</button>
+            <button class="category-btn" data-category="analysis">📊 分析</button>
+        </div>
+
+        <div class="prompt-grid" id="promptGrid">
+            <!-- Cards will be rendered here -->
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">提示词总数</div>
+            <div class=" </div>
+           stat-item">
+                <div class="stat-value" id="categoryCount">0</div>
+                <div class="stat-label">分类数量</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">
+        <span class="toast-icon">✓</span>
+        <span>已复制到剪贴板</span>
+    </div>
+
+    <script>
+        // Prompt Data
+        const prompts = [
+            {
+                id: 1,
+                category: 'writing',
+                title: '文章润色专家',
+                description: '将平淡的文字改写成更加生动、专业的内容',
+                preview: '请作为一位写作大师，对以下文章进行润色，提升其表达力...',
+                full: '请作为一位写作大师，对以下文章进行润色，提升其表达力、逻辑性和说服力。保持原文的核心意思，但使用更加精准、生动的词汇和句式。'
+            },
+            {
+                id: 2,
+                category: 'code',
+                title: '代码审查助手',
+                description: '分析代码并提供改进建议和最佳实践',
+                preview: '请作为资深开发者，审查以下代码并指出潜在问题...',
+                full: '请作为资深开发者，审查以下代码并指出潜在问题、安全隐患和性能问题。请提供具体的改进建议和最佳实践解决方案。'
+            },
+            {
+                id: 3,
+                category: 'translate',
+                title: '专业翻译官',
+                description: '保持原文风格的精准翻译',
+                preview: '请翻译以下内容，保持原文的语气、专业术语和风格...',
+                full: '请翻译以下内容，保持原文的语气、专业术语和风格。如果是技术文档，请确保术语翻译准确；如果是创意内容，请保持文采。'
+            },
+            {
+                id: 4,
+                category: 'brainstorm',
+                title: '创意头脑风暴',
+                description: '针对某个主题生成创新想法和解决方案',
+                preview: '请针对[主题]进行头脑风暴，提供10个创新想法...',
+                full: '请针对[主题]进行头脑风暴，提供10个创新想法。每个想法需要包含：1) 核心概念 2) 实施可行性 3) 潜在价值。'
+            },
+            {
+                id: 5,
+                category: 'analysis',
+                title: '数据分析解读',
+                description: '从数据中提取洞察并给出建议',
+                preview: '分析以下数据，识别关键趋势和异常点...',
+                full: '请分析以下数据，识别关键趋势和异常点。提供清晰的可视化建议和基于数据的业务洞察。'
+            },
+            {
+                id: 6,
+                category: 'writing',
+                title: '标题生成器',
+                description: '为文章生成吸引眼球的标题',
+                preview: '请为以下内容生成5个吸引人的标题...',
+                full: '请为以下内容生成5个吸引人的标题，要求：1) 简洁有力 2) 引发好奇 3) 体现价值。提供中文和英文各5个选项。'
+            },
+            {
+                id: 7,
+                category: 'code',
+                title: '代码解释器',
+                description: '用通俗易懂的方式解释复杂代码',
+                preview: '请用通俗易懂的语言解释以下代码的功能和工作原理...',
+                full: '请用通俗易懂的语言解释以下代码的功能和工作原理。假设读者是编程初学者，使用类比和图示来帮助理解。'
+            },
+            {
+                id: 8,
+                category: 'brainstorm',
+                title: '问题解决方案',
+                description: '系统性地分析和解决复杂问题',
+                preview: '请用系统思维分析以下问题，提供多角度的解决方案...',
+                full: '请用系统思维分析以下问题，提供多角度的解决方案。考虑：短期/长期方案、成本/收益分析、潜在风险和缓解措施。'
+            },
+            {
+                id: 9,
+                category: 'translate',
+                title: '多语言本地化',
+                description: '将内容本地化到目标语言市场',
+                preview: '请将以下内容本地化到[目标语言]市场...',
+                full: '请将以下内容本地化到[目标语言]市场，考虑当地文化习惯、表达方式和市场特点。不仅仅是翻译，而是真正的本地化。'
+            },
+            {
+                id: 10,
+                category: 'analysis',
+                title: '竞品分析',
+                description: '深入分析竞争对手的优势和劣势',
+                preview: '请对[竞争对手]进行全面分析，包括产品特性、定价策略...',
+                full: '请对[竞争对手]进行全面分析，包括：1) 产品特性对比 2) 定价策略 3) 市场定位 4) 优势/劣势 5) 建议策略。'
+            },
+            {
+                id: 11,
+                category: 'writing',
+                title: '邮件撰写助手',
+                description: '撰写专业且有礼貌的商务邮件',
+                preview: '请帮我撰写一封主题为[主题]的商务邮件...',
+                full: '请帮我撰写一封主题为[主题]的商务邮件，语气专业但亲切，明确邮件目的，使用清晰的行动号召。'
+            },
+            {
+                id: 12,
+                category: 'code',
+                title: '正则表达式生成',
+                description: '根据需求生成精确的正则表达式',
+                preview: '请生成一个匹配[需求]的正则表达式...',
+                full: '请生成一个匹配[需求]的正则表达式，并提供详细的解释、常见用例和可能遇到的边界情况。'
+            }
+        ];
+
+        // State
+        let currentCategory = 'all';
+        let searchQuery = '';
+
+        // DOM Elements
+        const promptGrid = document.getElementById('promptGrid');
+        const searchInput = document.getElementById('searchInput');
+        const categories = document.getElementById('categories');
+        const toast = document.getElementById('toast');
+        const totalCount = document.getElementById('totalCount');
+        const categoryCount = document.getElementById('categoryCount');
+
+        // Render Functions
+        function renderPrompts() {
+            const filtered = prompts.filter(p => {
+                const matchesCategory = currentCategory === 'all' || p.category === currentCategory;
+                const matchesSearch = searchQuery === '' || 
+                    p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    p.description.toLowerCase().includes(searchQuery.toLowerCase());
+                return matchesCategory && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                promptGrid.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1 / -1;">
+                        <div class="empty-state-icon">🔍</div>
+                        <p>没有找到匹配的提示词</p>
+                    </div>
+                `;
+                return;
+            }
+
+            promptGrid.innerHTML = filtered.map(p => `
+                <div class="prompt-card" data-id="${p.id}">
+                    <div class="card-header">
+                        <span class="card-category">${getCategoryIcon(p.category)} ${getCategoryName(p.category)}</span>
+                        <button class="card-copy" onclick="copyPrompt(${p.id}, event)">
+                            📋
+                        </button>
+                    </div>
+                    <h3 class="card-title">${p.title}</h3>
+                    <p class="card-description">${p.description}</p>
+                    <div class="card-preview">${p.preview}</div>
+                </div>
+            `).join('');
+
+            totalCount.textContent = filtered.length;
+        }
+
+        function getCategoryIcon(category) {
+            const icons = {
+                writing: '✍️',
+                code: '💻',
+                translate: '🌐',
+                brainstorm: '💡',
+                analysis: '📊'
+            };
+            return icons[category] || '📝';
+        }
+
+        function getCategoryName(category) {
+            const names = {
+                writing: '写作',
+                code: '代码',
+                translate: '翻译',
+                brainstorm: '头脑风暴',
+                analysis: '分析'
+            };
+            return names[category] || category;
+        }
+
+        // Copy Function
+        function copyPrompt(id, event) {
+            event.stopPropagation();
+            const prompt = prompts.find(p => p.id === id);
+            if (prompt) {
+                navigator.clipboard.writeText(prompt.full).then(() => {
+                    const btn = event.target.closest('.card-copy');
+                    btn.classList.add('copied');
+                    btn.textContent = '✓';
+                    showToast();
+                    setTimeout(() => {
+                        btn.classList.remove('copied');
+                        btn.textContent = '📋';
+                    }, 2000);
+                });
+            }
+        }
+
+        function showToast() {
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        // Event Listeners
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            renderPrompts();
+        });
+
+        categories.addEventListener('click', (e) => {
+            if (e.target.classList.contains('category-btn')) {
+                document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
+                e.target.classList.add('active');
+                currentCategory = e.target.dataset.category;
+                renderPrompts();
+            }
+        });
+
+        // Card click to copy
+        promptGrid.addEventListener('click', (e) => {
+            const card = e.target.closest('.prompt-card');
+            if (card && !e.target.closest('.card-copy')) {
+                const id = parseInt(card.dataset.id);
+                const prompt = prompts.find(p => p.id === id);
+                if (prompt) {
+                    navigator.clipboard.writeText(prompt.full).then(() => {
+                        showToast();
+                    });
+                }
+            }
+        });
+
+        // Init
+        const uniqueCategories = [...new Set(prompts.map(p => p.category))];
+        categoryCount.textContent = uniqueCategories.length;
+        renderPrompts();
+    </script>
+</body>
+</html>
